@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Appeal Form</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="form-card">
+      <h1 class="title">Appeal Form</h1>
+      <form id="appeal-form">
+        <label for="account">Username or account ID</label>
+        <input id="account" name="account" type="text" maxlength="100" required />
+
+        <label for="reason">Select what your punishment was</label>
+        <select id="reason" name="reason" required>
+          <option value="" disabled selected>Select a punishment</option>
+          <option value="Ban">Ban</option>
+          <option value="Kick">Kick</option>
+          <option value="Mute">Mute</option>
+        </select>
+
+        <label for="details">Tell us why your appeal should be accepted</label>
+        <textarea id="details" name="details" rows="5" maxlength="1500" required></textarea>
+
+        <p class="small-text">You will be contacted about this appeal via Discord by @tailstoeti#4362.</p>
+        <p class="small-text" id="form-status" role="status" aria-live="polite"></p>
+        <button type="submit">Submit Appeal</button>
+      </form>
+      <script>
+        const WEBHOOK_URL = "https://discord.com/api/webhooks/1585774410747609120/TjXNpWQw8QFzWIVp0hfSVHEaEVFv87YcBcg9TVwGFe4iSapeE7zMfcGbnzW5fVURhpTC?with_components=true";
+        const appealForm = document.getElementById("appeal-form");
+        const formStatus = document.getElementById("form-status");
+
+        appealForm.addEventListener("submit", async (event) => {
+          event.preventDefault();
+
+          const formData = new FormData(appealForm);
+          const userId = "1016341132646559765";
+          const payload = {
+            flags: 32768,
+            allowed_mentions: { parse: [], users: [userId] },
+            components: [
+              {
+                type: 10,
+                content: "# New appeal!"
+              },
+              {
+                type: 17,
+                accent_color: 1263547,
+                components: [
+                  {
+                    type: 10,
+                    content: [
+                      `**Account:** ${formData.get("account")}`,
+                      `**Punishment:** ${formData.get("reason")}`,
+                      `**Details:** ${formData.get("details")}`
+                    ].join("\n")
+                  }
+                ]
+              },
+              {
+                type: 10,
+                content: `-# || Ping: <@${userId}> ||`
+              }
+            ]
+          };
+          const submitButton = appealForm.querySelector("button[type=submit]");
+
+          submitButton.disabled = true;
+          formStatus.textContent = "Submitting appeal…";
+
+          try {
+            const response = await fetch(WEBHOOK_URL, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload)
+            });
+            const responseBody = await response.text();
+
+            if (!response.ok) {
+              throw new Error(`Discord returned ${response.status}: ${responseBody || response.statusText}`);
+            }
+            appealForm.reset();
+            formStatus.textContent = "Your appeal was submitted.";
+          } catch (error) {
+            formStatus.textContent = error instanceof Error
+              ? `Could not submit the appeal: ${error.message}`
+              : "Could not submit the appeal. Check the browser console for details.";
+          } finally {
+            submitButton.disabled = false;
+          }
+        });
+      </script>
+    </main>
+  </body>
+</html>
